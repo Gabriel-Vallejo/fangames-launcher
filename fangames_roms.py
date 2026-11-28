@@ -153,6 +153,15 @@ def _comprobar_crc(parche, rom, formato):
     return crc_final
 
 
+MAX_ROM = 512 * 1024 * 1024   # ninguna ROM de GB a 3DS pasa de aquí: un parche que pida más es basura u hostil
+
+
+def _tamano_valido(tamano):
+    if tamano > MAX_ROM:
+        raise ValueError("el parche pide una ROM de más de 512 MB")
+    return tamano
+
+
 def aplicar_ups(parche, rom):
     """UPS: comprueba con sus CRC que la ROM es la base que pide y que el resultado es bueno."""
     if parche[:4] != b"UPS1" or len(parche) < 18:
@@ -160,12 +169,12 @@ def aplicar_ups(parche, rom):
     crc_final = _comprobar_crc(parche, rom, "UPS")
     _, pos = _numero(parche, 4)
     tamano, pos = _numero(parche, pos)
-    salida = bytearray(rom[:tamano].ljust(tamano, b"\0"))
+    salida = bytearray(rom[:_tamano_valido(tamano)].ljust(tamano, b"\0"))
     i, fin = 0, len(parche) - 12
     while pos < fin:
         salto, pos = _numero(parche, pos)
         i += salto
-        while parche[pos] != 0:
+        while pos < fin and parche[pos] != 0:
             if i < tamano:
                 salida[i] ^= parche[pos]
             i += 1
@@ -186,7 +195,7 @@ def aplicar_bps(parche, rom):
     tamano, pos = _numero(parche, pos)
     largo_meta, pos = _numero(parche, pos)
     pos += largo_meta
-    salida = bytearray(tamano)
+    salida = bytearray(_tamano_valido(tamano))
     escrito = origen_rel = destino_rel = 0
     fin = len(parche) - 12
     while pos < fin:
@@ -233,7 +242,7 @@ def aplicar_ips(parche, rom):
             bloque, pos = parche[pos + 2:pos + 3] * largo, pos + 3
         else:
             bloque, pos = parche[pos:pos + largo], pos + largo
-        if destino + largo > 512 * 1024 * 1024:
+        if destino + largo > MAX_ROM:
             raise ValueError("el parche IPS escribe fuera de cualquier ROM razonable")
         if destino + largo > len(salida):
             salida.extend(b"\0" * (destino + largo - len(salida)))
