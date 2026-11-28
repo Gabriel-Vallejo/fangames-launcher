@@ -1,0 +1,45 @@
+name: Motores para Linux
+
+# Compila OpenGMK (el fork de Klisee que mueve Pokémon Reloaded) en un Ubuntu antiguo, para que el binario
+# funcione con el glibc de casi cualquier distro, y lo sube a la release «motores», de donde lo baja
+# «fangames motores --bajar». mkxp-z se sube a mano a la misma release (binario estático de su CI).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  OPENGMK_REPO: Klisee/Reloaded-OpenGMK
+  OPENGMK_COMMIT: c172c32f5cc9f6165a6619683b0ee2875168174a
+
+jobs:
+  opengmk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.OPENGMK_REPO }}
+          ref: ${{ env.OPENGMK_COMMIT }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config \
+            libasound2-dev libpulse-dev libjack-jackd2-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
+            libxcb1-dev libxcb-shape0-dev libxcb-xfixes0-dev libxcb-render0-dev libgl1-mesa-dev \
+            libegl1-mesa-dev libudev-dev libdbus-1-dev libssl-dev libfontconfig1-dev
+      - name: Compilar
+        run: cargo build --manifest-path engine/src/OpenGMK/Cargo.toml --release -p gm8emulator --features backend-wgpu
+      - name: Subir a la release «motores»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir opengmk && cp engine/src/OpenGMK/target/release/gm8emulator LICENSE opengmk/
+          echo "Código fuente: https://github.com/$OPENGMK_REPO/tree/$OPENGMK_COMMIT" > opengmk/FUENTE.txt
+          zip -r opengmk-linux-x86_64.zip opengmk
+          gh release view motores --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create motores --repo "$GITHUB_REPOSITORY" --title "Motores para Linux" \
+              --notes "Binarios de mkxp-z y OpenGMK para Linux que usa el instalador. Son GPL: el código de cada uno está enlazado en su FUENTE.txt."
+          gh release upload motores opengmk-linux-x86_64.zip --repo "$GITHUB_REPOSITORY" --clobber

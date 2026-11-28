@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- nada de red: solo archivos locales (portadas incluidas); unsafe-eval lo pide el puente de pywebview, que
+     inyecta su código con eval. La página no mete HTML de fuera: todo va con textContent. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src file: 'unsafe-eval'; style-src file: 'unsafe-inline'; font-src file:; img-src file: data:">
+<title>Fangames</title>
+<link rel="stylesheet" href="app.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<aside id="lateral">
+  <header>
+    <span class="kanji">遊</span>
+    <div><div class="marca">Fangames</div><div class="sub">para Linux y Windows</div></div>
+  </header>
+  <nav id="pestanas" role="tablist" aria-label="Secciones">
+    <button role="tab" data-vista="biblioteca" class="activa">Biblioteca</button>
+    <button role="tab" data-vista="anadir">＋ Añadir</button>
+    <button role="tab" data-vista="ajustes">Ajustes</button>
+  </nav>
+  <nav id="categorias" role="tablist" aria-label="Tipo de juego">
+    <button role="tab" data-categoria="fangames" class="activa">Fangames <span></span></button>
+    <button role="tab" data-categoria="oficiales">Oficiales <span></span></button>
+  </nav>
+  <nav id="lista" aria-label="Juegos"></nav>
+  <footer>
+    <button id="recargar" title="Volver a leer los manifiestos (F5)">↻ Recargar</button>
+    <span class="atajos">↑↓ elegir · Intro jugar</span>
+  </footer>
+</aside>
+
+<main>
+  <section id="vista-biblioteca" class="vista activa" aria-live="polite"></section>
+
+  <section id="vista-anadir" class="vista">
+    <div class="pagina">
+      <h2>Añadir un fangame</h2>
+      <p class="intro">Elige el <b>.zip</b>, <b>.rar</b>, la <b>ROM</b> o la carpeta del juego. Lo descomprimo en tu biblioteca, detecto su motor y, si es la ROM de un juego oficial, lo reconozco y le busco su carátula.</p>
+      <div class="caja-origen">
+        <div class="origen-botones">
+          <button class="secundario" id="elegir-zip">Elegir .zip</button>
+          <button class="secundario" id="elegir-carpeta">Elegir carpeta</button>
+        </div>
+        <div id="origen" class="origen vacio-origen">Ningún juego elegido</div>
+        <label class="campo"><span>Nombre <i>(opcional)</i></span>
+          <input id="nombre-nuevo" type="text" placeholder="Se saca del archivo si lo dejas vacío" maxlength="80"></label>
+        <button class="jugar" id="importar" disabled>Añadir a la biblioteca</button>
+      </div>
+      <pre id="progreso" hidden></pre>
+      <h3>Motores que sé usar</h3>
+      <div id="motores-anadir" class="motores"></div>
+    </div>
+  </section>
+
+  <section id="vista-ajustes" class="vista">
+    <div class="pagina">
+      <h2>Ajustes</h2>
+      <div class="grupo">
+        <label class="campo"><span>Carpeta de juegos</span>
+          <span class="fila"><input id="aj-carpeta" type="text"><button class="secundario" data-abrir="juegos">Abrir</button></span></label>
+        <label class="campo"><span>Ordenar la biblioteca</span>
+          <select id="aj-orden"><option value="recientes">Jugados hace poco</option><option value="nombre">Por nombre</option></select></label>
+        <label class="campo"><span>Tu nombre <i>(lo ve tu compañero en un Duallocke o Soul Link)</i></span>
+          <input id="aj-jugador" type="text" maxlength="40" placeholder="Tu nombre de usuario si lo dejas vacío"></label>
+        <label class="interruptor"><input id="aj-completa" type="checkbox"><span class="pista-int"></span><span id="aj-completa-texto"> Jugar a pantalla completa, adaptado al monitor (RPG Maker y emuladores)</span></label>
+        <label class="campo"><span>Escalado de los juegos de RPG Maker</span>
+          <select id="aj-escalado"><option value="nitido">Nítido (píxeles tal cual)</option><option value="suave">Suave (bicúbico)</option><option value="xbrz">xBRZ (pixel art redondeado)</option></select></label>
+        <label class="interruptor"><input id="aj-minimizar" type="checkbox"><span class="pista-int"></span> Minimizar el launcher mientras juegas</label>
+        <label class="interruptor"><input id="aj-no-listos" type="checkbox"><span class="pista-int"></span> Mostrar juegos a los que les falta algo</label>
+        <button class="jugar" id="guardar-ajustes">Guardar</button>
+      </div>
+      <h3>Motores</h3>
+      <div class="grupo fila-botones"><button class="secundario" id="bajar-motores">⬇ Bajar los motores que faltan</button></div>
+      <div id="motores-ajustes" class="motores"></div>
+      <h3>Lanzador y archivos</h3>
+      <div class="grupo fila-botones">
+        <button class="secundario" id="crear-accesos">Crear accesos en el lanzador</button>
+        <button class="secundario" data-abrir="catalogo">Abrir mis manifiestos</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="aviso" role="status"></div>
+</body>
+</html>

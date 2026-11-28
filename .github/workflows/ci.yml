@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - run: python tests/test_fangames.py
+      - run: bash -n instalar.sh
+      - run: node --check web/app.js
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: python tests/test_windows.py
+      - name: Compilar Fangames.exe
+        run: >
+          pyinstaller --noconfirm --windowed --name Fangames
+          --add-data "web;web" --add-data "compat;compat" --add-data "juegos;juegos"
+          --hidden-import ventana --hidden-import fangames_arte --hidden-import fangames_motores
+          fangames.py
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
+          Compress-Archive -Path dist/Fangames -DestinationPath "Fangames-windows-$version.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fangames-windows
+          path: Fangames-windows-*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Fangames-windows
+      - run: gh release create "$GITHUB_REF_NAME" Fangames-windows-*.zip --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
