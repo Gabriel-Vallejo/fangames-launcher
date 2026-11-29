@@ -15,7 +15,8 @@ say() { printf '\033[1;31m»\033[0m %s\n' "$*"; }
 # 1. paquetes del sistema: Python con GTK y WebKit (la ventana), Pillow (portadas), bsdtar (.rar/.7z),
 #    Java (randomizer), FUSE 2 (AppImages de los emuladores) y git
 if command -v pacman >/dev/null; then
-  pkgs=(python python-gobject webkit2gtk-4.1 python-pillow libarchive jre-openjdk fuse2 git)
+  pkgs=(python python-gobject webkit2gtk-4.1 python-pillow libarchive fuse2 git)
+  command -v java >/dev/null || pkgs+=(jre-openjdk)   # cualquier Java vale: no se pide otro si ya hay uno
   missing=$(pacman -T "${pkgs[@]}" || true)
   [ -n "$missing" ] && { say "Instalo con pacman: $missing"; sudo pacman -S --needed --noconfirm $missing; }
 elif command -v apt-get >/dev/null; then
