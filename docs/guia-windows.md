@@ -55,6 +55,7 @@ En **Ajustes**:
 |---|---|
 | Carpeta de juegos | Por defecto es `C:\Users\<tú>\Juegos\fangames` |
 | Tu nombre | El nombre que ve tu compañero en un Duallocke o Soul Link |
+| Las mismas teclas en todos los juegos | En Windows solo cambia los emuladores (melonDS y Azahar pasan a las teclas de mGBA: X confirma, Z vuelve, Intro es Start). Los fangames se quedan con las de RPG Maker (C confirma, X vuelve), porque se abren con su propio Game.exe |
 | Pantalla completa | Abre los emuladores a pantalla completa. En los fangames, la pantalla completa la pone cada juego, normalmente con Alt+Intro |
 | Minimizar mientras juegas | Oculta el launcher hasta que cierras el juego |
 

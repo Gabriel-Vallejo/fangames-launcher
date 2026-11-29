@@ -193,6 +193,7 @@ generado = (carpeta / "mkxp.json").read_text()
 comprobar("con compat, mkxp.json lleva las precargas y conserva lo del autor",
           "win32_wrap.rb" in generado and "win32_ventana.rb" in generado and '"windowTitle": "Mio"' in generado
           and (carpeta / "mkxp.json.original").exists())
+fg.guardar_ajustes({"teclas_unificadas": False})
 fg._mkxp_json(mio, carpeta)
 generado = (carpeta / "mkxp.json").read_text()
 comprobar("sin compat no hay precargas pero sí pantalla completa y escalado de los ajustes",
@@ -467,6 +468,24 @@ if not fg.ficha(base_reloaded)["instalado"]:
         comprobar("no reinstala encima de uno instalado", True)
 comprobar("la ficha trae descarga (la web si no hay otra) y texto de online",
           fg.ficha(catalogo["anil"])["descarga"] and fg.ficha(catalogo["anil"])["online"])
+
+# ── las mismas teclas en todo ──
+import fangames_teclas as teclas
+melon = teclas.melonds("[Instance0.Keyboard]\nA = -1\nB = 70\nHK_VolumeUp = -1\n\n[Instance0.Window0]\nx = 1\n")
+comprobar("melonDS: rellena los botones sin tecla con el esquema", "A = 88" in melon and "Start = 16777220" in melon)
+comprobar("melonDS: no pisa lo que cambió el jugador ni los atajos", "B = 70" in melon and "HK_VolumeUp = -1" in melon)
+comprobar("melonDS: no toca las otras secciones", melon.endswith("\n\n[Instance0.Window0]\nx = 1\n"))
+aza = teclas.azahar('profiles\\1\\button_a="code:65,engine:keyboard"\nprofiles\\1\\button_a\\default=true\n'
+                    'profiles\\1\\button_b="code:70,engine:keyboard"\nprofiles\\1\\button_b\\default=false\n')
+comprobar("Azahar: cambia los botones de fábrica", 'button_a="code:88,engine:keyboard"' in aza and "button_a\\default=false" in aza)
+comprobar("Azahar: respeta los que cambió el jugador", 'button_b="code:70,engine:keyboard"' in aza)
+fg.guardar_ajustes({"teclas_unificadas": True})
+fg._mkxp_json({"compat": []}, mio_carpeta := fg.carpeta_de(mio))
+comprobar("con teclas unificadas, los juegos de mkxp-z llevan la precarga de teclas",
+          "compat/teclas.rb" in (mio_carpeta / "mkxp.json").read_text())
+fg.guardar_ajustes({"teclas_unificadas": False})
+fg._mkxp_json({"compat": []}, mio_carpeta)
+comprobar("y sin ellas, no", "teclas.rb" not in (mio_carpeta / "mkxp.json").read_text())
 
 print(f"\n{'Todo bien' if not fallos else f'{fallos} fallos'}")
 sys.exit(1 if fallos else 0)

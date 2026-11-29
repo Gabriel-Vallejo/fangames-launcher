@@ -281,6 +281,7 @@ const Fangames = (() => {
     $("#aj-escalado").value = a.escalado ?? "nitido";
     $("#aj-no-listos").checked = !!a.mostrar_no_listos;
     $("#aj-jugador").value = a.jugador ?? "";
+    $("#aj-teclas").checked = !!a.teclas_unificadas;
     $("#crear-accesos").hidden = !!datos.windows;
     $("#aj-completa-texto").textContent = datos.windows ? " Pantalla completa en los emuladores"
       : " Jugar a pantalla completa, adaptado al monitor (RPG Maker y emuladores)";
@@ -336,6 +337,7 @@ const Fangames = (() => {
     minimizar_al_jugar: $("#aj-minimizar").checked, mostrar_no_listos: $("#aj-no-listos").checked,
     pantalla_completa: $("#aj-completa").checked, escalado: $("#aj-escalado").value,
     jugador: $("#aj-jugador").value.trim(),
+    teclas_unificadas: $("#aj-teclas").checked,
   } }));
   $("#bajar-motores").addEventListener("click", () => { cambiarVista("anadir"); llenar($("#progreso"), []); enviar("motores"); });
   $("#crear-accesos").addEventListener("click", () => enviar("accesos"));

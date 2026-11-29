@@ -69,7 +69,8 @@ DEFAULT_THEME = {"accent": "#e5383b", "accentBright": "#ff5a5f", "accentDark": "
                  "ash": "#8a8580", "surface": "#0c0c0e", "card": "#1c1c20", "track": "#2a2a30", "kanji": "鱒"}
 AJUSTES_POR_DEFECTO = {"carpeta_juegos": str(HOME / "Juegos/fangames"), "minimizar_al_jugar": True,
                        "orden": "recientes", "mostrar_no_listos": True,
-                       "pantalla_completa": True, "escalado": "nitido", "jugador": ""}
+                       "pantalla_completa": True, "escalado": "nitido", "jugador": "",
+                       "teclas_unificadas": True}
 ESCALADOS = {"nitido": 0, "suave": 2, "xbrz": 4}   # smoothScaling de mkxp-z: vecino, bicúbico, xBRZ (pixel art)
 
 OBLIGATORIOS = ("id", "nombre", "motor", "carpeta")
@@ -149,10 +150,12 @@ def _mkxp_json(juego, carpeta):
     # se adapta al monitor: pantalla completa (o ventana redimensionable) sin deformar y con el filtro elegido
     extra = [f'    "fullscreen": {json.dumps(prefs["pantalla_completa"])},', '    "winResizable": true,',
              '    "fixedAspectRatio": true,', f'    "smoothScaling": {ESCALADOS[prefs["escalado"]]},']
-    if compat:
+    if compat or prefs["teclas_unificadas"]:
         precargas = ["scripts/preload/mkxp_wrap.rb"]
         for nombre in compat:
             precargas += [str(APP / "compat" / p[1:]) if p.startswith("@") else p for p in COMPAT[nombre]]
+        if prefs["teclas_unificadas"]:            # la última: traduce también lo que contesta win32_wrap
+            precargas.append(str(APP / "compat/teclas.rb"))
         extra.append(f'    "preloadScript": {json.dumps(list(dict.fromkeys(precargas)))},')
     soundfont = next((f for f in (RUNTIMES / "soundfont/soundfont.sf2", Path("/usr/share/soundfonts/FluidR3_GM.sf2"),
                                   Path("/usr/share/soundfonts/default.sf2")) if f.exists()), None)
@@ -589,6 +592,12 @@ def lanzar(juego):
     motor = MOTORES[juego["motor"]]
     if motor["preparar"]:
         motor["preparar"](juego, carpeta)
+    if ajustes()["teclas_unificadas"]:
+        try:
+            import fangames_teclas
+            fangames_teclas.aplicar(juego["motor"], RUNTIMES)
+        except (OSError, UnicodeDecodeError):
+            pass   # las teclas son una comodidad: si no se puede escribir la configuración, se juega igual
     LOGS.mkdir(parents=True, exist_ok=True)
     with open(LOGS / f"{juego['id']}.log", "w") as log:
         aparte = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {"start_new_session": True}

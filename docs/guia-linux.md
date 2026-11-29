@@ -52,6 +52,7 @@ En **Ajustes**:
 |---|---|
 | Carpeta de juegos | Dónde viven los juegos. Por defecto es `~/Juegos/fangames` |
 | Tu nombre | El nombre que ve tu compañero en un Duallocke o Soul Link |
+| Las mismas teclas en todos los juegos | X confirma, Z vuelve, S y A son X e Y, Q y W son L y R, Intro es Start y Retroceso es Select. Vale para los fangames (mkxp-z), mGBA, melonDS y Azahar. En los emuladores solo cambia las teclas que siguen de fábrica. Si escribes un nombre con el teclado en un Essentials antiguo, la X y la Z salen cruzadas: desactívalo para eso |
 | Pantalla completa | Hace que RPG Maker se adapte al monitor sin deformarse, y abre los emuladores a pantalla completa |
 | Escalado | Nítido (píxeles tal cual), suave o xBRZ, para los juegos de RPG Maker |
 | Minimizar mientras juegas | Oculta el launcher hasta que cierras el juego |
