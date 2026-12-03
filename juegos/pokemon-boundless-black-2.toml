@@ -8,7 +8,7 @@ carpeta = "pokemon-boundless-black-2"
 ejecutable = "Boundless Black 2.nds"
 autor = "magickappy"
 version = "1.0.8"
-descripcion = "Hack de Negro 2 con los 1025 Pokémon, mecánicas modernas, una segunda región y modos de dificultad (Fácil, Normal y Desafío)."
+descripcion = "Hack de Negro 2 con los 1025 Pokémon, megaevoluciones, mecánicas modernas y entrenadores más duros. Tras Teselia llega Johto como segunda región, con ocho medallas, su Liga y Red en el Monte Plateado."
 genero = "Hack de ROM de NDS"
 idioma = "Inglés"
 region = "Teselia y Johto"
@@ -20,3 +20,11 @@ parche_sha256 = "dccaf33cf2cc2585b2a0d097adc0a919725f3e3d8682f2622fe48d2c2b7ab71
 color = "#2f3a4f"
 estado = "jugable"
 etiquetas = ["NDS", "melonDS", "5.ª generación"]
+caracteristicas = [
+  "Los 1025 Pokémon de las gens 1 a 9, con formas regionales",
+  "Megaevolución, regresión primigenia y DexNav",
+  "Johto como segunda región: 8 medallas, Liga Johto y Red",
+  "Level caps por medalla y modos Fácil, Normal y Desafío",
+  "EXP compartida global, shiny 1/512 y MO desde la Mochila",
+  "Pokémon que te siguen y Torneo Mundial ampliado",
+]
