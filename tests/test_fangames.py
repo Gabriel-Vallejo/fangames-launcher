@@ -392,6 +392,42 @@ try:
 except ValueError:
     comprobar("rechaza un parche desconocido", True)
 
+# ── hacks con parche oficial (Boundless Black 2 y compañía) ──
+import hashlib as _h
+bb2 = fg.leer_catalogo()[0].get("pokemon-boundless-black-2")
+comprobar("Boundless Black 2 está en el catálogo con su parche oficial", bb2 and bb2["motor"] == "nds"
+          and bb2["parche"].startswith("https://magickappy.github.io/") and fg.ficha(bb2)["parche"])
+comprobar("«parche» sin CRC de la base se rechaza",
+          any("parche_base" in e for e in fg.validar({**bb2, "parche_base": ""})))
+comprobar("«parche» que no es https se rechaza", fg.validar({**bb2, "parche": "http://x/p.xdelta"}) != [])
+rom_b2 = bytearray(4096)
+rom_b2[0x0C:0x10] = b"IREO"                                    # cabecera de Negro 2
+parche_ips = b"PATCH" + (0x200).to_bytes(3, "big") + (2).to_bytes(2, "big") + b"BB" + b"EOF"
+hack = dict(bb2, id="hack-prueba", carpeta="hack-prueba", parche_base=f"{_z.crc32(bytes(rom_b2)):08X}",
+            parche_sha256=_h.sha256(R.aplicar_parche(parche_ips, bytes(rom_b2))).hexdigest())
+escribir(TMP / "Descargas/ROMS/b2.nds", "")
+(TMP / "Descargas/ROMS/b2.nds").write_bytes(bytes(rom_b2))
+fg.HOME = TMP
+bajar_real, fg.bajar_parche = fg.bajar_parche, lambda juego, avisar=print: parche_ips
+comprobar("encuentra la ROM base por su CRC32 en Descargas",
+          fg.buscar_base(hack, lambda *_: None) == TMP / "Descargas/ROMS/b2.nds")
+fg.instalar_parche(hack, avisar=lambda *_: None)
+instalado = fg.carpeta_de(hack) / hack["ejecutable"]
+comprobar("instala el hack parcheado en su carpeta y queda instalado",
+          instalado.read_bytes()[0x200:0x202] == b"BB" and fg.ficha(hack)["instalado"])
+instalado.unlink()
+try:
+    fg.instalar_parche(dict(hack, parche_sha256="0" * 64), avisar=lambda *_: None)
+    comprobar("rechaza un resultado que no coincide con el SHA-256 del autor", False)
+except ValueError:
+    comprobar("rechaza un resultado que no coincide con el SHA-256 del autor", not instalado.exists())
+try:
+    fg.instalar_parche(dict(hack, parche_base="12345678"), TMP / "Descargas/ROMS/b2.nds", avisar=lambda *_: None)
+    comprobar("rechaza una ROM base que no es la del parche", False)
+except ValueError:
+    comprobar("rechaza una ROM base que no es la del parche", True)
+fg.bajar_parche = bajar_real
+
 nz = fg.guardar_nuzlocke("mio", {"activo": True, "reglas": {"apodos": False, "raro": True},
                                   "capturas": [{"zona": "Ruta 1", "pokemon": "Pidgey", "estado": "zombi"}, "basura"]})
 comprobar("el Nuzlocke se guarda limpio", nz["activo"] and nz["reglas"]["apodos"] is False and "raro" not in nz["reglas"]

@@ -9,6 +9,8 @@
                                      lo descomprime, detecta el motor y crea su manifiesto
   fangames instalar <id> <zip|carpeta>
                                      instala un juego del catálogo desde el .zip que te has bajado de su web
+  fangames instalar <id> [rom]       los hacks con parche oficial: lo baja y lo aplica a tu ROM (si no la
+                                     das, la busca en tus juegos y en Descargas)
   fangames parchear <parche> <rom> <nombre>
                                      aplica un parche (.ips, .ups, .bps, .xdelta) a tu ROM y lo añade
   fangames caratula <id>             descarga la carátula oficial de una ROM (libretro-thumbnails)
@@ -20,6 +22,7 @@ retocados) en la carpeta de configuración; con el mismo id, el tuyo gana. Los j
 ~/Juegos/fangames/<carpeta>, los motores en _runtimes/ y el arte en _arte/<id>/ (portada, banner, captura).
 En Linux los juegos de RPG Maker van con mkxp-z y los de Game Maker 8 con OpenGMK, sin Wine; en Windows
 se ejecutan tal cual. Las ROMs oficiales van con su emulador en los dos sistemas."""
+import hashlib
 import json
 import os
 import re
@@ -75,7 +78,8 @@ ESCALADOS = {"nitido": 0, "suave": 2, "xbrz": 4}   # smoothScaling de mkxp-z: ve
 
 OBLIGATORIOS = ("id", "nombre", "motor", "carpeta")
 TEXTOS = ("nombre", "motor", "carpeta", "ejecutable", "autor", "version", "descripcion", "color", "logo",
-          "fondo", "estado", "web", "descarga", "genero", "idioma", "region", "lanzamiento", "notas", "desafio", "base")
+          "fondo", "estado", "web", "descarga", "genero", "idioma", "region", "lanzamiento", "notas", "desafio", "base",
+          "parche", "parche_base", "parche_sha256")
 LISTAS = ("etiquetas", "caracteristicas", "compat")
 RUTAS_DEL_JUEGO = ("ejecutable", "logo", "fondo")   # relativas a la carpeta del juego
 ESTADOS = ("jugable", "beta", "en pruebas")
@@ -344,6 +348,15 @@ def validar(datos):
         errores.append(f"compat desconocido (hay {', '.join(COMPAT)})")
     if "oficial" in datos and not isinstance(datos["oficial"], bool):
         errores.append("«oficial» tiene que ser true o false")
+    if datos.get("parche"):   # hack que se instala parcheando una ROM tuya con el parche oficial de su autor
+        if not datos["parche"].startswith("https://"):
+            errores.append("«parche» tiene que ser un enlace https:// al parche oficial")
+        if datos["motor"] not in roms.EXTENSIONES:
+            errores.append("«parche» solo vale para juegos en ROM")
+        if not re.fullmatch(r"[0-9a-fA-F]{8}", datos.get("parche_base", "")):
+            errores.append("«parche» necesita «parche_base»: el CRC32 de la ROM base (8 cifras hexadecimales)")
+    if datos.get("parche_sha256") and not re.fullmatch(r"[0-9a-fA-F]{64}", datos["parche_sha256"]):
+        errores.append("«parche_sha256» tiene que ser un SHA-256 (64 cifras hexadecimales)")
     if datos.get("estado", "jugable") not in ESTADOS:
         errores.append(f"estado desconocido «{datos['estado']}» (hay {', '.join(ESTADOS)})")
     return errores
@@ -417,6 +430,7 @@ def ficha(juego, registro=None):
         "online": ONLINE.get(juego["motor"], ONLINE_PC),
         "guia_online": GUIA_ONLINE,
         "descarga": juego.get("descarga") or juego.get("web"),
+        "parche": bool(juego.get("parche")),
     }
 
 
@@ -1012,7 +1026,7 @@ def leer_rom(ruta):
 def parchear(parche, rom, nombre, avisar=print):
     """Parchea una ROM con un .ups (sueltos o dentro de un .zip) e importa el resultado como juego de GBA."""
     rom_bytes, extension = leer_rom(rom)
-    resultado = roms.aplicar_parche(leer_de(parche, roms.EXTENSIONES_PARCHE), rom_bytes)
+    resultado = roms.aplicar_parche(leer_de(parche, roms.EXTENSIONES_PARCHE), rom_bytes, xdelta3())
     with tempfile.TemporaryDirectory() as tmp:
         destino = Path(tmp) / f"{slug(nombre)}{extension}"
         destino.write_bytes(resultado)
@@ -1021,6 +1035,108 @@ def parchear(parche, rom, nombre, avisar=print):
 
 
 # ── ventana ────────────────────────────────────────────────────────────────
+
+# ── hacks que se instalan con el parche oficial de su autor ────────────────
+CARPETAS_ROMS = ("Descargas", "Downloads", "Escritorio", "Desktop", "Documentos", "Documents", "ROMs", "roms")
+LIMITE_PARCHE = 300_000_000
+
+
+def xdelta3():
+    """El xdelta3 del sistema o, en Windows, el que baja «Ajustes → Motores» (None si no hay)."""
+    propio = sorted((RUNTIMES / "xdelta3").glob("xdelta3*.exe")) if WINDOWS else []
+    return shutil.which("xdelta3") or (str(propio[0]) if propio else None)
+
+
+def crc32_de(ruta):
+    crc = 0
+    with open(ruta, "rb") as f:
+        while bloque := f.read(1 << 22):
+            crc = zlib.crc32(bloque, crc)
+    return crc
+
+
+def _candidatas(raiz, extensiones, profundidad=4):
+    if not raiz.is_dir():
+        return
+    for actual, dirs, archivos in os.walk(raiz):
+        nivel = len(Path(actual).relative_to(raiz).parts)
+        dirs[:] = [] if nivel >= profundidad else [d for d in dirs if not d.startswith((".", "_runtimes", "_arte"))]
+        for a in archivos:
+            if a.lower().endswith(extensiones + (".zip",)):
+                yield Path(actual) / a
+
+
+def buscar_base(juego, avisar=print):
+    """La ROM base del parche (suelta o en un .zip) en tus juegos o en tus carpetas habituales, por su CRC32."""
+    crc = int(juego["parche_base"], 16)
+    extensiones = roms.EXTENSIONES[juego["motor"]]
+    avisar("Busco tu ROM base…")
+    for raiz in (JUEGOS, *(HOME / c for c in CARPETAS_ROMS)):
+        for ruta in _candidatas(raiz, extensiones):
+            try:
+                if ruta.suffix.lower() == ".zip":
+                    if zipfile.is_zipfile(ruta):
+                        with zipfile.ZipFile(ruta) as z:   # el .zip ya guarda el CRC32: no hace falta descomprimir
+                            if any(i.CRC == crc and i.filename.lower().endswith(extensiones) for i in z.infolist()):
+                                return ruta
+                elif roms.identificar(ruta) and crc32_de(ruta) == crc:   # solo ROMs oficiales, que pesan mucho
+                    return ruta
+            except (OSError, zipfile.BadZipFile):
+                continue
+    return None
+
+
+def bajar_parche(juego, avisar=print):
+    """El parche oficial, de su enlace (queda guardado para no bajarlo dos veces)."""
+    nombre = Path(urllib.parse.urlparse(juego["parche"]).path).name or f"{juego['id']}.parche"
+    destino = DATOS / "parches" / juego["id"] / nombre
+    if destino.is_file():
+        return destino.read_bytes()
+    avisar(f"Bajo el parche oficial ({nombre})…")
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    peticion = urllib.request.Request(juego["parche"], headers={"User-Agent": "fangames-launcher"})
+    datos = bytearray()
+    with urllib.request.urlopen(peticion, timeout=60) as r:
+        while bloque := r.read(1 << 20):
+            datos += bloque
+            if len(datos) > LIMITE_PARCHE:
+                raise ValueError("el parche es demasiado grande; no lo bajo")
+    escribir_atomico_bytes(destino, bytes(datos))
+    return bytes(datos)
+
+
+def escribir_atomico_bytes(ruta, datos):
+    temporal = ruta.with_name(f".{ruta.name}.tmp")
+    temporal.write_bytes(datos)
+    os.replace(temporal, ruta)
+
+
+def instalar_parche(juego, rom=None, avisar=print):
+    """Instala un hack del catálogo: baja su parche oficial y lo aplica a tu ROM (la que pases o la que encuentre)."""
+    if not juego.get("parche"):
+        raise ValueError(f"{juego['nombre']} no se instala con parche")
+    if ficha(juego)["instalado"]:
+        raise ValueError(f"{juego['nombre']} ya está instalado en {carpeta_de(juego)}")
+    rom = Path(rom).expanduser() if rom else buscar_base(juego, avisar)
+    if not rom:
+        raise ValueError(f"no encuentro la ROM base (CRC32 {juego['parche_base'].upper()}); elígela tú")
+    avisar(f"ROM base: {rom.name}")
+    rom_bytes, _ = leer_rom(rom)
+    if zlib.crc32(rom_bytes) != int(juego["parche_base"], 16):
+        raise ValueError(f"{rom.name} no es la ROM que pide el parche (su CRC32 tiene que ser "
+                         f"{juego['parche_base'].upper()}: misma versión e idioma, sin parchear)")
+    parche = bajar_parche(juego, avisar)
+    avisar("Aplico el parche…")
+    resultado = roms.aplicar_parche(parche, rom_bytes, xdelta3())
+    if juego.get("parche_sha256") and hashlib.sha256(resultado).hexdigest() != juego["parche_sha256"].lower():
+        raise ValueError("el juego parcheado no coincide con el que publica su autor; no lo instalo")
+    destino = carpeta_de(juego) / juego["ejecutable"]
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    escribir_atomico_bytes(destino, resultado)
+    avisar(f"Instalado {juego['nombre']} con {MOTORES[juego['motor']]['nombre']}.")
+    return juego["id"]
+
+
 def theme():
     """El tema por defecto o, si existe, tema.json en la carpeta de configuración (mismas claves)."""
     try:
@@ -1104,12 +1220,16 @@ def main(argv):
             print(destino)
         return 0
     if orden == "instalar":
-        if len(argv) < 4 or argv[2] not in juegos:
-            print("Uso: fangames instalar <id> <zip|carpeta>", file=sys.stderr)
+        con_parche = len(argv) > 2 and argv[2] in juegos and juegos[argv[2]].get("parche")
+        if len(argv) < (3 if con_parche else 4) or argv[2] not in juegos:
+            print("Uso: fangames instalar <id> <zip|carpeta>   (o <id> [rom] en los hacks con parche)", file=sys.stderr)
             return 2
         try:
-            importar(argv[3], base=juegos[argv[2]])
-        except (ValueError, RuntimeError, OSError, zipfile.BadZipFile) as e:
+            if con_parche:
+                instalar_parche(juegos[argv[2]], argv[3] if len(argv) > 3 else None)
+            else:
+                importar(argv[3], base=juegos[argv[2]])
+        except (ValueError, RuntimeError, OSError, zipfile.BadZipFile, urllib.error.URLError) as e:
             print(f"No puedo instalarlo: {e}", file=sys.stderr)
             return 1
         return 0

@@ -252,22 +252,24 @@ def aplicar_ips(parche, rom):
     return bytes(salida)
 
 
-def aplicar_xdelta(parche, rom):
-    """xdelta (lo habitual en hacks de NDS) con el xdelta3 del sistema."""
-    if not shutil.which("xdelta3"):
-        raise ValueError("para parches xdelta hace falta xdelta3:  sudo pacman -S xdelta3")
+def aplicar_xdelta(parche, rom, programa=None):
+    """xdelta (lo habitual en hacks de NDS) con el xdelta3 que se le pase o, si no, el del sistema."""
+    programa = programa or shutil.which("xdelta3")
+    if not programa:
+        raise ValueError("para parches xdelta hace falta xdelta3: instálalo con tu gestor de paquetes "
+                         "(sudo pacman -S xdelta3, sudo apt install xdelta3) o, en Windows, desde Ajustes → Motores")
     with tempfile.TemporaryDirectory() as tmp:
         base, delta, salida = Path(tmp) / "base", Path(tmp) / "parche", Path(tmp) / "salida"
         base.write_bytes(rom)
         delta.write_bytes(parche)
-        r = subprocess.run(["xdelta3", "-d", "-s", str(base), str(delta), str(salida)], capture_output=True, text=True)
+        r = subprocess.run([str(programa), "-d", "-s", str(base), str(delta), str(salida)], capture_output=True, text=True)
         if r.returncode:
             raise ValueError(f"xdelta no ha podido aplicarlo: {r.stderr.strip()[:200]}")
         return salida.read_bytes()
 
 
-def aplicar_parche(parche, rom):
-    """Elige el formato por la cabecera del parche."""
+def aplicar_parche(parche, rom, xdelta=None):
+    """Elige el formato por la cabecera del parche (`xdelta`: ruta al programa xdelta3, si no está en el PATH)."""
     if parche[:4] == b"UPS1":
         return aplicar_ups(parche, rom)
     if parche[:4] == b"BPS1":
@@ -275,7 +277,7 @@ def aplicar_parche(parche, rom):
     if parche[:5] == b"PATCH":
         return aplicar_ips(parche, rom)
     if parche[:3] == b"\xd6\xc3\xc4":
-        return aplicar_xdelta(parche, rom)
+        return aplicar_xdelta(parche, rom, xdelta)
     raise ValueError("no reconozco el parche (admito .ups, .bps, .ips y .xdelta)")
 
 

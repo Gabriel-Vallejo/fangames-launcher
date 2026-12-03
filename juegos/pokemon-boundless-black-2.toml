@@ -1,0 +1,22 @@
+# Pokémon Boundless Black 2 · hack de ROM de Pokémon Negro 2 (NDS); va con melonDS, el que recomienda su autor.
+# Se instala con «Instalar con parche»: baja el .xdelta oficial de su web y lo aplica a tu ROM de Negro 2
+# (USA/Europa, sin parchear). No bajes ROMs ya parcheadas de otras webs: suelen ser falsas o traer malware.
+id = "pokemon-boundless-black-2"
+nombre = "Pokémon Boundless Black 2"
+motor = "nds"
+carpeta = "pokemon-boundless-black-2"
+ejecutable = "Boundless Black 2.nds"
+autor = "magickappy"
+version = "1.0.8"
+descripcion = "Hack de Negro 2 con los 1025 Pokémon, mecánicas modernas, una segunda región y modos de dificultad (Fácil, Normal y Desafío)."
+genero = "Hack de ROM de NDS"
+idioma = "Inglés"
+region = "Teselia y Johto"
+web = "https://magickappy.github.io/boundless-black-2/"
+descarga = "https://magickappy.github.io/boundless-black-2/download"
+parche = "https://magickappy.github.io/boundless-black-2/download/boundless-black-2-v1.0.8.xdelta"
+parche_base = "D4427FD1"
+parche_sha256 = "dccaf33cf2cc2585b2a0d097adc0a919725f3e3d8682f2622fe48d2c2b7ab711"
+color = "#2f3a4f"
+estado = "jugable"
+etiquetas = ["NDS", "melonDS", "5.ª generación"]

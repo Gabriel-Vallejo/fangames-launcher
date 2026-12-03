@@ -22,7 +22,7 @@ Para actualizar, vuelve a ejecutar la misma orden.
 
 El catálogo (`juegos/`) incluye 21 fangames con su ficha y la web oficial de cada uno. **El launcher no reparte juegos.** En la ficha, «Descargar» abre la página del autor; te bajas el `.zip` de tu sistema y, con «Instalar el .zip», el launcher lo descomprime, detecta el motor y lo deja listo.
 
-Las ROMs oficiales y los hacks que se aplican sobre una ROM (Unbound, Odyssey…) necesitan **tu propia copia** del juego. Esa se añade en «＋ Añadir».
+Las ROMs oficiales y los hacks que se aplican sobre una ROM (Unbound, Odyssey…) necesitan **tu propia copia** del juego. Esa se añade en «＋ Añadir». Los hacks con parche oficial en el catálogo (Boundless Black 2) se instalan solos con «🩹 Instalar con parche»: el launcher baja el parche de la web del autor y lo aplica a tu ROM.
 
 ## Para desarrollar
 
