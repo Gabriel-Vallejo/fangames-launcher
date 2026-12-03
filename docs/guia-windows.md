@@ -45,6 +45,8 @@ Los fangames de RPG Maker y Game Maker no necesitan motor en Windows.
 
 **Hacks de ROM** (Unbound, Odyssey…): en la ficha de tu ROM base, pulsa **🩹 Aplicar parche**.
 
+**Hacks con parche oficial** (Boundless Black 2): en su ficha pulsa **🩹 Instalar con parche**. El launcher baja el `.xdelta` de la web de su autor, busca tu ROM de Pokémon Negro 2 (USA/Europa, sin parchear) en tus juegos y en Descargas (si no la encuentra, te la pide), comprueba que es la buena y deja el juego listo con melonDS. El `xdelta3` lo baja **Ajustes → Motores**.
+
 > El antivirus a veces pone en cuarentena el `Game.exe` de algún fangame (es un falso positivo típico de RPG Maker). Si un juego no arranca, mira la cuarentena y añade la carpeta `Juegos\fangames` a las exclusiones.
 
 ## 4. Configurar

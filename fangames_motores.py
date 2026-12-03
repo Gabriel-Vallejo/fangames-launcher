@@ -29,6 +29,8 @@ FUENTES = {
         "nds": ("melonDS-emu/melonDS", None, r"windows-x86_64\.zip$", "melonds", None),
         "3ds": ("azahar-emu/azahar", None, r"^azahar-windows-msvc-[\d.]+\.zip$", "azahar", None),
         "randomizer": ("Ajarmar/universal-pokemon-randomizer-zx", None, r"^PokeRandoZX.*\.zip$", "randomizer", None),
+        # para los parches .xdelta (hacks de NDS); en Linux viene del gestor de paquetes
+        "xdelta3": ("jmacd/xdelta-gpl", "v3.1.0", r"x86_64\.exe\.zip$", "xdelta3", None),
     },
 }
 LIMITE = 600_000_000   # ningún motor pesa tanto; corta descargas raras
@@ -109,8 +111,12 @@ def bajar_faltan(motores, runtimes, extraer_zip, avisar=print):
     sistema = "windows" if os.name == "nt" else "linux"
     fallos = []
     for clave, fuente in FUENTES[sistema].items():
-        listo = (runtimes / "randomizer/PokeRandoZX.jar").exists() if clave == "randomizer" \
-            else motores[clave]["runtime"]().exists()
+        if clave == "randomizer":
+            listo = (runtimes / "randomizer/PokeRandoZX.jar").exists()
+        elif clave == "xdelta3":
+            listo = any((runtimes / "xdelta3").glob("xdelta3*.exe"))
+        else:
+            listo = motores[clave]["runtime"]().exists()
         if listo:
             continue
         try:

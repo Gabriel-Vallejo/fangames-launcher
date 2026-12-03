@@ -86,6 +86,7 @@ const Fangames = (() => {
 
   // ── ficha ──
   function problema(j) {
+    if (!j.instalado && j.parche) return "No lo tienes instalado: dale a «Instalar con parche». Bajo el parche oficial de su autor y lo aplico a tu ROM (la busco en tus juegos y en Descargas; si no la encuentro, te la pido).";
     if (!j.instalado && j.descarga) return "No lo tienes instalado: bájalo de su web con «Descargar» y luego dale a «Instalar el .zip».";
     if (!j.instalado) return `No encuentro el juego en ${j.ruta}. Descomprímelo ahí o añádelo desde «＋ Añadir».`;
     if (!j.motor_listo) return `Falta el motor ${j.motor_nombre}: lo tienes en Ajustes → Motores.`;
@@ -131,9 +132,9 @@ const Fangames = (() => {
       el("div", { class: "acciones" },
         el("button", { class: "jugar", disabled: !j.listo || enMarcha, onclick: () => enviar("jugar", { id: j.id }) },
           enMarcha ? "Jugando…" : "▶  Jugar"),
-        !j.instalado && j.descarga && el("button", { class: "secundario", onclick: () => enviar("web", { url: j.descarga }) }, "⬇ Descargar"),
+        !j.instalado && j.descarga && !j.parche && el("button", { class: "secundario", onclick: () => enviar("web", { url: j.descarga }) }, "⬇ Descargar"),
         !j.instalado && el("button", { class: "secundario", disabled: datos.importando,
-          onclick: () => { cambiarVista("anadir"); llenar($("#progreso"), []); enviar("instalar", { id: j.id }); } }, "Instalar el .zip"),
+          onclick: () => { cambiarVista("anadir"); llenar($("#progreso"), []); enviar("instalar", { id: j.id }); } }, j.parche ? "🩹 Instalar con parche" : "Instalar el .zip"),
         j.instalado && el("button", { class: "secundario", onclick: () => enviar("carpeta", { id: j.id }) }, "Carpeta"),
         j.ultima_vez && el("button", { class: "secundario", onclick: () => enviar("log", { id: j.id }) }, "Log"),
         el("div", { class: "datos" },

@@ -123,6 +123,13 @@ class Puente:
         elif cmd == "importar" and not self._importando and msg.get("origen"):
             nombre = str(msg.get("nombre") or "").strip() or None
             self._trabajo(lambda avisar: fg.importar(msg["origen"], nombre, avisar))
+        elif cmd == "instalar" and juego and juego.get("parche") and not self._importando:
+            def con_parche(avisar):   # busca tu ROM base y, si no la encuentra, te la pide
+                rom = fg.buscar_base(juego, avisar) or self._elegir(
+                    f"Tu ROM base para {juego['nombre']}",
+                    tuple(f"*{e}" for e in fg.roms.EXTENSIONES[juego["motor"]]) + ("*.zip",))
+                return fg.instalar_parche(juego, rom, avisar) if rom else False
+            self._trabajo(con_parche)
         elif cmd == "instalar" and juego and not self._importando:
             ruta = self._elegir(f"El .zip de {juego['nombre']}", ("*.zip", "*.rar", "*.7z"))
             if ruta:

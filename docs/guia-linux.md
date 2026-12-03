@@ -44,6 +44,8 @@ Si un juego no está en el catálogo, usa **＋ Añadir** con su `.zip`, `.rar`,
 
 **Hacks de ROM** (Unbound, Odyssey…): en la ficha de tu ROM base (Rojo Fuego, Esmeralda…), pulsa **🩹 Aplicar parche** y elige el parche que te bajaste del autor.
 
+**Hacks con parche oficial** (Boundless Black 2): en su ficha pulsa **🩹 Instalar con parche**. El launcher baja el `.xdelta` de la web de su autor, busca tu ROM de Pokémon Negro 2 (USA/Europa, sin parchear) en tus juegos y en Descargas (si no la encuentra, te la pide), comprueba que es la buena y deja el juego listo con melonDS. Necesitas `xdelta3` (lo pone el instalador).
+
 ## 3. Configurar
 
 En **Ajustes**:
